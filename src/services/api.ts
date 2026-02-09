@@ -1,0 +1,66 @@
+import axios from "axios";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.href = "/login";
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Auth
+export const authAPI = {
+  register: (data: { name: string; email: string; password: string; role: string }) =>
+    api.post("/api/auth/register", data),
+  login: (data: { email: string; password: string }) =>
+    api.post("/api/auth/login", data),
+};
+
+// Products
+export const productsAPI = {
+  getAll: () => api.get("/api/products"),
+  getMy: () => api.get("/api/products/my"),
+  create: (data: FormData | Record<string, unknown>) => api.post("/api/products", data),
+};
+
+// Cart
+export const cartAPI = {
+  get: () => api.get("/api/cart"),
+  add: (data: { productId: string; quantity: number }) => api.post("/api/cart", data),
+  remove: (id: string) => api.delete(`/api/cart/${id}`),
+};
+
+// Orders
+export const ordersAPI = {
+  checkout: () => api.post("/api/orders/checkout"),
+  getAll: () => api.get("/api/orders"),
+};
+
+// Users
+export const usersAPI = {
+  getMe: () => api.get("/api/users/me"),
+  updateMe: (data: Record<string, unknown>) => api.put("/api/users/me", data),
+};
+
+export default api;
