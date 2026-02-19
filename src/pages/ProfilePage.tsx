@@ -21,6 +21,7 @@ const ProfilePage = () => {
     profileImage: "",
     about: "",
   });
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const fetch = async () => {
@@ -43,8 +44,21 @@ const ProfilePage = () => {
     fetch();
   }, []);
 
+  const validate = () => {
+    const errs: Record<string, string> = {};
+    if (form.phone && !/^\d{10}$/.test(form.phone)) {
+      errs.phone = "Phone must be exactly 10 digits";
+    }
+    if (form.pincode && !/^\d{6}$/.test(form.pincode)) {
+      errs.pincode = "Pincode must be exactly 6 digits";
+    }
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validate()) return;
     setSaving(true);
     try {
       await usersAPI.updateMe(form);
@@ -54,6 +68,17 @@ const ProfilePage = () => {
       toast.error("Failed to update profile");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const updateField = (field: string, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
     }
   };
 
@@ -104,24 +129,48 @@ const ProfilePage = () => {
                 </div>
                 <div className="space-y-2">
                   <Label>Phone</Label>
-                  <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 XXXXX XXXXX" />
+                  <Input
+                    value={form.phone}
+                    onChange={(e) => updateField("phone", e.target.value)}
+                    placeholder="+91 XXXXX XXXXX"
+                    maxLength={10}
+                  />
+                  {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label>Pincode</Label>
-                  <Input value={form.pincode} onChange={(e) => setForm({ ...form, pincode: e.target.value })} placeholder="400001" />
+                  <Input
+                    value={form.pincode}
+                    onChange={(e) => updateField("pincode", e.target.value)}
+                    placeholder="400001"
+                    maxLength={6}
+                  />
+                  {errors.pincode && <p className="text-xs text-destructive">{errors.pincode}</p>}
                 </div>
               </div>
               <div className="space-y-2">
                 <Label>Address</Label>
-                <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Your full address" />
+                <Input value={form.address} onChange={(e) => updateField("address", e.target.value)} placeholder="Your full address" />
               </div>
               <div className="space-y-2">
                 <Label>Profile Image URL</Label>
-                <Input value={form.profileImage} onChange={(e) => setForm({ ...form, profileImage: e.target.value })} placeholder="https://..." />
+                <Input value={form.profileImage} onChange={(e) => updateField("profileImage", e.target.value)} placeholder="https://..." />
+                {form.profileImage && (
+                  <div className="mt-2">
+                    <img
+                      src={form.profileImage}
+                      alt="Preview"
+                      className="h-24 w-24 rounded-lg object-cover border border-border"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = "none";
+                      }}
+                    />
+                  </div>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>About</Label>
-                <Textarea value={form.about} onChange={(e) => setForm({ ...form, about: e.target.value })} placeholder="Tell us about yourself..." rows={3} />
+                <Textarea value={form.about} onChange={(e) => updateField("about", e.target.value)} placeholder="Tell us about yourself..." rows={3} />
               </div>
               <Button type="submit" disabled={saving} className="gap-2">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

@@ -1,24 +1,57 @@
 import { useEffect, useState } from "react";
 import { useCart } from "@/contexts/CartContext";
-import { ordersAPI } from "@/services/api";
+import { ordersAPI, usersAPI } from "@/services/api";
 import MainLayout from "@/layouts/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2, Trash2, ShoppingBag, ArrowRight, MapPin } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Loader2, Trash2, ShoppingBag, ArrowRight, MapPin, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+
+const REQUIRED_PROFILE_FIELDS = ["phone", "address", "pincode", "profileImage"] as const;
+
+const FIELD_LABELS: Record<string, string> = {
+  phone: "Phone",
+  address: "Address",
+  pincode: "Pincode",
+  profileImage: "Profile Image",
+};
 
 const CartPage = () => {
   const { items, loading, fetchCart, removeFromCart, total, count } = useCart();
   const [checkingOut, setCheckingOut] = useState(false);
   const [address, setAddress] = useState("");
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [missingFields, setMissingFields] = useState<string[]>([]);
   const navigate = useNavigate();
 
   useEffect(() => {
     fetchCart();
   }, [fetchCart]);
+
+  useEffect(() => {
+    const checkProfile = async () => {
+      try {
+        const res = await usersAPI.getMe();
+        const data = res.data.user || res.data;
+        const missing = REQUIRED_PROFILE_FIELDS.filter((f) => {
+          const val = data[f] || data[f === "profileImage" ? "profile_image" : f];
+          return !val || String(val).trim() === "";
+        });
+        setMissingFields(missing);
+      } catch {
+        setMissingFields(REQUIRED_PROFILE_FIELDS as unknown as string[]);
+      } finally {
+        setProfileLoading(false);
+      }
+    };
+    checkProfile();
+  }, []);
+
+  const profileComplete = missingFields.length === 0;
 
   const handleCheckout = async () => {
     if (!address.trim()) {
@@ -47,12 +80,33 @@ const CartPage = () => {
     }
   };
 
-  const canCheckout = items.length > 0 && address.trim().length > 0;
+  const canCheckout = items.length > 0 && address.trim().length > 0 && profileComplete;
 
   return (
     <MainLayout>
       <div className="container py-8 max-w-3xl">
         <h1 className="font-serif text-3xl mb-6">Your Cart</h1>
+
+        {!profileLoading && !profileComplete && (
+          <Alert variant="destructive" className="mb-6">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Please complete your profile to continue checkout</AlertTitle>
+            <AlertDescription>
+              <p className="mb-2">
+                Missing fields:{" "}
+                {missingFields.map((f) => FIELD_LABELS[f] || f).join(", ")}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate("/profile")}
+                className="mt-1"
+              >
+                Complete Profile
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {loading ? (
           <div className="flex justify-center py-20">
