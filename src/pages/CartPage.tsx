@@ -3,14 +3,17 @@ import { useCart } from "@/contexts/CartContext";
 import { ordersAPI } from "@/services/api";
 import MainLayout from "@/layouts/MainLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Loader2, Trash2, ShoppingBag, ArrowRight, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
 const CartPage = () => {
   const { items, loading, fetchCart, removeFromCart, total, count } = useCart();
   const [checkingOut, setCheckingOut] = useState(false);
+  const [address, setAddress] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -18,9 +21,13 @@ const CartPage = () => {
   }, [fetchCart]);
 
   const handleCheckout = async () => {
+    if (!address.trim()) {
+      toast.error("Please enter a delivery address");
+      return;
+    }
     setCheckingOut(true);
     try {
-      await ordersAPI.checkout();
+      await ordersAPI.checkout({ paymentConfirmed: true, address: address.trim() });
       toast.success("Order placed successfully!");
       await fetchCart();
       navigate("/orders");
@@ -39,6 +46,8 @@ const CartPage = () => {
       toast.error("Failed to remove item");
     }
   };
+
+  const canCheckout = items.length > 0 && address.trim().length > 0;
 
   return (
     <MainLayout>
@@ -85,13 +94,31 @@ const CartPage = () => {
               </Card>
             ))}
 
+            <Card>
+              <CardContent className="p-6 space-y-3">
+                <Label htmlFor="address" className="flex items-center gap-2 font-semibold">
+                  <MapPin className="h-4 w-4" /> Delivery Address
+                </Label>
+                <Textarea
+                  id="address"
+                  placeholder="Enter your full delivery address..."
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="min-h-[80px]"
+                />
+                {!address.trim() && items.length > 0 && (
+                  <p className="text-xs text-destructive">Address is required for checkout</p>
+                )}
+              </CardContent>
+            </Card>
+
             <Card className="border-primary/30">
               <CardContent className="flex items-center justify-between p-6">
                 <div>
                   <p className="text-sm text-muted-foreground">{count} item(s)</p>
                   <p className="text-2xl font-bold">₹{total.toFixed(2)}</p>
                 </div>
-                <Button size="lg" onClick={handleCheckout} disabled={checkingOut} className="gap-2">
+                <Button size="lg" onClick={handleCheckout} disabled={!canCheckout || checkingOut} className="gap-2">
                   {checkingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                   Checkout
                 </Button>

@@ -53,7 +53,10 @@ export const cartAPI = {
 
 // Orders
 export const ordersAPI = {
-  checkout: () => api.post("/api/orders/checkout"),
+  checkout: (data: { paymentConfirmed: boolean; address: string }) =>
+    api.post("/api/orders/checkout", data),
+  updateStatus: (id: string, status: string) =>
+    api.put(`/api/orders/${id}/status`, { status }),
   getAll: () => api.get("/api/orders"),
 };
 

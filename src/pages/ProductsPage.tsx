@@ -106,16 +106,21 @@ const ProductsPage = () => {
                   {product.description && (
                     <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{product.description}</p>
                   )}
+                  {product.quantity === 0 && (
+                    <span className="inline-block mt-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-200">
+                      Out of Stock
+                    </span>
+                  )}
                   <div className="flex items-center justify-between mt-3">
                     <div>
                       <p className="text-lg font-bold text-primary">₹{product.price}</p>
-                      <p className="text-xs text-muted-foreground">Qty: {product.quantity}</p>
+                      <p className="text-xs text-muted-foreground">Available: {product.quantity}</p>
                     </div>
                     {user?.role === "buyer" && (
                       <Button
                         size="sm"
                         onClick={() => handleAddToCart(product.id)}
-                        disabled={addingId === product.id}
+                        disabled={addingId === product.id || product.quantity === 0}
                       >
                         {addingId === product.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
