@@ -6,7 +6,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: "farmer" | "buyer";
+  role: "farmer" | "buyer" | "admin";
   phone?: string;
   address?: string;
   pincode?: string;
