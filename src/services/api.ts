@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5001";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -64,6 +64,44 @@ export const ordersAPI = {
 export const usersAPI = {
   getMe: () => api.get("/api/users/me"),
   updateMe: (data: Record<string, unknown>) => api.put("/api/users/me", data),
+};
+
+// ─── NEW: Disease Detection ─────────────────────────────────────────────────
+export const diseaseAPI = {
+  predict: (formData: FormData, lang = "en") =>
+    api.post(`/api/disease/predict?lang=${lang}`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 60000,
+    }),
+  getByName: (name: string, lang = "en") =>
+    api.get(`/api/disease/${encodeURIComponent(name)}?lang=${lang}`),
+  getAll: (lang = "en") => api.get(`/api/diseases?lang=${lang}`),
+};
+
+// ─── NEW: Education ─────────────────────────────────────────────────────────
+export const educationAPI = {
+  getAll: (params?: { disease?: string; type?: string; search?: string }) =>
+    api.get("/api/education", { params }),
+  getByDisease: (disease: string) =>
+    api.get(`/api/education/disease/${encodeURIComponent(disease)}`),
+};
+
+// ─── NEW: Chatbot ───────────────────────────────────────────────────────────
+export const chatbotAPI = {
+  send: (message: string) => api.post("/api/chatbot", { message }),
+};
+
+// ─── NEW: Crop Recommendation ───────────────────────────────────────────────
+export const cropAPI = {
+  recommend: (data: { soil_type?: string; season?: string; region?: string; lang?: string }) =>
+    api.post("/api/crop-recommendation", data),
+  getOptions: () => api.get("/api/crop-recommendation/options"),
+};
+
+// ─── NEW: Translations ─────────────────────────────────────────────────────
+export const translationsAPI = {
+  get: (lang: string) => api.get(`/api/translations/${lang}`),
+  getAll: () => api.get("/api/translations"),
 };
 
 export default api;

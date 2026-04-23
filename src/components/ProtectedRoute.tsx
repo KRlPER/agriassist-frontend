@@ -5,9 +5,10 @@ import { Loader2 } from "lucide-react";
 interface Props {
   children: React.ReactNode;
   allowedRoles?: string[];
+  allowGuest?: boolean;
 }
 
-const ProtectedRoute = ({ children, allowedRoles }: Props) => {
+const ProtectedRoute = ({ children, allowedRoles, allowGuest = false }: Props) => {
   const { user, loading, token } = useAuth();
 
   if (loading) {
@@ -19,11 +20,12 @@ const ProtectedRoute = ({ children, allowedRoles }: Props) => {
   }
 
   if (!token || !user) {
+    if (allowGuest) return <>{children}</>;
     return <Navigate to="/login" replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/products" replace />;
   }
 
   return <>{children}</>;

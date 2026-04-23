@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ShoppingCart, Search, Loader2, Package } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import MainLayout from "@/layouts/MainLayout";
 
 interface Product {
@@ -60,9 +61,19 @@ const ProductsPage = () => {
   return (
     <MainLayout>
       <div className="container py-8">
-        <div className="mb-8">
-          <h1 className="font-serif text-3xl mb-2">Fresh from the Farm</h1>
-          <p className="text-muted-foreground">Browse quality produce directly from farmers</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div>
+            <h1 className="font-serif text-3xl mb-2">Fresh from the Farm</h1>
+            <p className="text-muted-foreground">Browse quality produce directly from farmers</p>
+          </div>
+          {user?.role === "farmer" && (
+            <Link to="/dashboard">
+              <Button className="gap-2 shadow-sm bg-accent hover:bg-accent/90 text-accent-foreground">
+                <Package className="h-4 w-4" />
+                Add New Product
+              </Button>
+            </Link>
+          )}
         </div>
 
         <div className="relative mb-6 max-w-md">
@@ -116,7 +127,7 @@ const ProductsPage = () => {
                       <p className="text-lg font-bold text-primary">₹{product.price}</p>
                       <p className="text-xs text-muted-foreground">Available: {product.quantity}</p>
                     </div>
-                    {user?.role === "buyer" && (
+                    {(user?.role === "buyer" || user?.role === "farmer") && (
                       <Button
                         size="sm"
                         onClick={() => handleAddToCart(product.id)}

@@ -39,8 +39,7 @@ const LoginPage = () => {
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <div className="flex items-center gap-2 text-primary">
-              <Leaf className="h-8 w-8" />
-              <span className="font-serif text-2xl">AgriAssist</span>
+              <img src="/AgriAssist_half_logo.png" alt="AgriAssist" className="h-10 max-w-[200px] object-contain" />
             </div>
           </div>
           <CardTitle className="font-serif text-2xl">Welcome back</CardTitle>
