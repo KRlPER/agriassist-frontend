@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Package, Plus, ShoppingCart, ClipboardList, Loader2, User } from "lucide-react";
+import { Package, Plus, ShoppingCart, ClipboardList, Loader2, User, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 
@@ -55,6 +55,7 @@ const FarmerDashboard = () => {
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState({ name: "", price: "", quantity: "", description: "", image: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchProducts = async () => {
     try {
@@ -94,6 +95,21 @@ const FarmerDashboard = () => {
       toast.error("Failed to add product");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (productId: string) => {
+    if (!window.confirm("Are you sure you want to delete this product?")) return;
+    
+    setDeletingId(productId);
+    try {
+      await productsAPI.delete(productId);
+      toast.success("Product deleted successfully!");
+      fetchProducts();
+    } catch {
+      toast.error("Failed to delete product");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -190,19 +206,40 @@ const FarmerDashboard = () => {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((p) => (
-                <div key={p.id} className="flex gap-3 p-3 rounded-lg border bg-muted/30">
-                  {p.image ? (
-                    <img src={p.image} alt={p.name} className="h-16 w-16 rounded-md object-cover" />
-                  ) : (
-                    <div className="h-16 w-16 rounded-md bg-muted flex items-center justify-center">
-                      <Package className="h-6 w-6 text-muted-foreground" />
+                <div key={p.id} className="flex flex-col gap-3 p-3 rounded-lg border bg-muted/30 hover:shadow-md transition-shadow">
+                  <div className="flex gap-3">
+                    {p.image ? (
+                      <img src={p.image} alt={p.name} className="h-16 w-16 rounded-md object-cover" />
+                    ) : (
+                      <div className="h-16 w-16 rounded-md bg-muted flex items-center justify-center">
+                        <Package className="h-6 w-6 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold truncate">{p.name}</p>
+                      <p className="text-sm text-primary font-medium">₹{p.price}</p>
+                      <p className="text-xs text-muted-foreground">Qty: {p.quantity}</p>
                     </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold truncate">{p.name}</p>
-                    <p className="text-sm text-primary font-medium">₹{p.price}</p>
-                    <p className="text-xs text-muted-foreground">Qty: {p.quantity}</p>
                   </div>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleDelete(p.id)}
+                    disabled={deletingId === p.id}
+                    className="w-full gap-2"
+                  >
+                    {deletingId === p.id ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Deleting...
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="h-4 w-4" />
+                        Delete
+                      </>
+                    )}
+                  </Button>
                 </div>
               ))}
             </div>

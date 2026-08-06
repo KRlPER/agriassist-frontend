@@ -42,6 +42,7 @@ export const productsAPI = {
   getAll: () => api.get("/api/products"),
   getMy: () => api.get("/api/products/my"),
   create: (data: FormData | Record<string, unknown>) => api.post("/api/products", data),
+  delete: (productId: string) => api.delete(`/api/products/${productId}`),
 };
 
 // Cart
